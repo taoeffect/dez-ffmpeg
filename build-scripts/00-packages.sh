@@ -16,7 +16,11 @@
 
 # Changed for Dez: meson (and ninja) for the libraries of the drawtext,
 # subtitles, ass, and rubberband filters; more Homebrew packages to unlink;
-# PKG_CONFIG_PATH on macOS; and parallel make jobs.
+# PKG_CONFIG_PATH on macOS; and parallel make jobs.  Dez builds its Linux
+# programs in the Ubuntu branch (in ubuntu:22.04), with these changes there:
+# no libffmpeg-nvenc-dev (its NVENC headers are too old for FFmpeg), a fixed
+# meson from PyPI (the meson of Ubuntu 22.04 is too old for libass), and
+# patch, which build-scripts/90-ffmpeg.sh needs.
 
 set -e
 set -x
@@ -56,15 +60,19 @@ if [[ "$RUNNER_OS" == "Linux" ]]; then
       curl \
       g++ \
       git \
-      libffmpeg-nvenc-dev \
       libva-dev \
       make \
-      meson \
       nasm \
+      ninja-build \
       npm \
+      patch \
       pkg-config \
+      python3-pip \
       wget \
       yasm
+
+    # Ubuntu 22.04 has meson 0.61.2, and libass needs 0.64.0 or newer.
+    sudo pip3 install meson==1.12.1
   fi
 
   # Use sudo in install commands on Linux.

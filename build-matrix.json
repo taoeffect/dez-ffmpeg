@@ -1,19 +1,19 @@
 {
-  "comment0": "Changed for Dez: only the three targets that Dez ships (Linux x64, Linux arm64, macOS arm64), and the os_name macos in place of osx (the release file names, as in ffmpeg-macos-arm64).",
+  "comment0": "Changed for Dez: only the three targets that Dez ships (Linux x64, Linux arm64, macOS arm64), the os_name macos in place of osx (the release file names, as in ffmpeg-macos-arm64), and an Ubuntu 22.04 container in place of Alpine for Linux. A static musl program cannot load a GPU driver, so the Linux programs now use the glibc of the system. Ubuntu 22.04 has glibc 2.35, the oldest glibc that the programs support. Keep exe_ext empty: Dez downloads ffmpeg-linux-x64 and ffmpeg-linux-arm64.",
   "comment1": "runners hosted by GitHub, always enabled",
   "hosted": [
     {
-      "comment": "Alpine container for static Linux x64 binaries",
+      "comment": "Ubuntu 22.04 container for Linux x64 binaries with hardware encoders (glibc 2.35 or newer)",
       "os": "ubuntu-latest",
-      "container": "alpine:3.20",
+      "container": "ubuntu:22.04",
       "os_name": "linux",
       "target_arch": "x64",
       "exe_ext": ""
     },
     {
-      "comment": "Alpine container for static Linux arm64 binaries",
+      "comment": "Ubuntu 22.04 container for Linux arm64 binaries with hardware encoders (glibc 2.35 or newer)",
       "os": "ubuntu-26.04-arm",
-      "container": "alpine:3.20",
+      "container": "ubuntu:22.04",
       "os_name": "linux",
       "target_arch": "arm64",
       "exe_ext": ""
