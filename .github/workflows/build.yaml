@@ -14,13 +14,14 @@
 
 # Changed for Dez: the steps that build zlib, freetype, harfbuzz, fribidi,
 # libass, rubberband, and vid.stab, the steps that install the NVIDIA and
-# Vulkan headers and the libva stubs on Linux, no step that builds mbedtls
-# (ffmpeg has no network support; the unused build-scripts/07-mbedtls.sh
-# stays, so that the changes of the Shaka Project to it merge), SHA-256 sums
-# in place of MD5 sums, the steps that check that ffmpeg reads an MPEG-TS file
-# and runs the rubberband and vid.stab filters, the step that checks the build
-# flags, the hardware encoders, and ffmpeg with no GPU, and the license texts
-# (LICENSES.txt, a release file).
+# Vulkan headers and the libva stubs on Linux, git in the Ubuntu container
+# before the checkout, no step that builds mbedtls (ffmpeg has no network
+# support; the unused build-scripts/07-mbedtls.sh stays, so that the changes
+# of the Shaka Project to it merge), SHA-256 sums in place of MD5 sums, the
+# steps that check that ffmpeg reads an MPEG-TS file and runs the rubberband
+# and vid.stab filters, the step that checks the build flags, the hardware
+# encoders, and ffmpeg with no GPU, and the license texts (LICENSES.txt, a
+# release file).
 
 # A workflow to build fresh binaries.
 # Builds ffmpeg and ffprobe on all OS & CPU combinations, then optionally
@@ -208,8 +209,10 @@ jobs:
       - name: Install Ubuntu Linux deps
         if: startsWith(matrix.container, 'ubuntu')
         # Sudo is needed by the first build script, but isn't in the default
-        # container image for Ubuntu.
-        run: apt -y update && apt -y upgrade && apt -y install sudo
+        # container image for Ubuntu.  Changed for Dez: git too.  Without git,
+        # actions/checkout downloads only the files, and 91-licenses.sh needs
+        # the commit of repo-src.
+        run: apt -y update && apt -y upgrade && apt -y install sudo git
 
       - uses: actions/checkout@v6
         with:
@@ -288,9 +291,9 @@ jobs:
           cp ffmpeg/ffmpeg assets/ffmpeg"$SUFFIX"
           cp ffmpeg/ffprobe assets/ffprobe"$SUFFIX"
 
-          # One LICENSES.txt for the release, from the Linux x64 job: the
-          # texts are the same for every target, but only the Linux programs
-          # hold musl.
+          # One LICENSES.txt for the release, from the Linux x64 job.  The
+          # Linux file has every part: only the Linux programs hold
+          # nv-codec-headers, Vulkan-Headers, and the libva stubs.
           if [[ "${{ matrix.os_name }}-${{ matrix.target_arch }}" == "linux-x64" ]]; then
             cp LICENSES.txt assets/
           fi

@@ -17,21 +17,35 @@
 # Added for Dez.
 # Writes LICENSES.txt: the license texts of ffmpeg and of each library that
 # the programs hold, copied from the source code that the build scripts got.
-# Run it after them, in the same folder.  The GPL and the LGPL ask that a copy
-# of the programs comes with the license, and the BSD, MIT, ISC, and FreeType
-# licenses that it carries their notice.  A missing file stops the build:
-# then a library moved or renamed its license file.
+# Run it after them, in the same folder.  The GPL, the LGPL, and the Apache
+# License ask that a copy of the programs comes with the license, and the BSD,
+# MIT, ISC, and FreeType licenses that it carries their notice.  A missing
+# file stops the build: then a library moved or renamed its license file.
 #
 # Each part starts with a rule line, the line "<name> <version>: <file>" (the
-# name and the version of versions.txt), and another rule line.  Dez reads
-# these lines (scripts/update-ffmpeg.js in the Dez repository), so keep their
-# form.
+# name and the version of versions.txt, or dez-ffmpeg and the commit of this
+# repository), and another rule line.  Dez reads these lines
+# (scripts/update-ffmpeg.js in the Dez repository), so keep their form, and
+# tell Dez when the set of names changes: it must name the same set.
 
 set -e
 set -x
 
 out=LICENSES.txt
 rule="================================================================================"
+
+# Adds one part: its name, its version, and the text after the colon of its
+# head line, then the text on standard input.
+add_part() {
+  {
+    echo "$rule"
+    echo "$1 $2: $3"
+    echo "$rule"
+    echo
+    cat
+    echo
+  } >> "$out"
+}
 
 # Adds the license files of one library: its versions.txt name, its version,
 # the folder of its source, and the files in that folder.
@@ -41,22 +55,17 @@ add_licenses() {
   folder="$3"
   shift 3
   for file in "$@"; do
-    {
-      echo "$rule"
-      echo "$name $version: $file"
-      echo "$rule"
-      echo
-      cat "$folder/$file"
-      echo
-    } >> "$out"
+    add_part "$name" "$version" "$file" < "$folder/$file"
   done
 }
 
 cat > "$out" <<EOF
 The license texts of the ffmpeg and ffprobe programs of dez-ffmpeg
 (https://github.com/taoeffect/dez-ffmpeg), and of each library that they
-hold, copied from the source code of the build.  musl is only in the Linux
-programs, and sse2neon (a part of vid.stab) only in the macOS programs.
+hold, copied from the source code of the build.  nv-codec-headers,
+Vulkan-Headers, Implib.so, and libva-drm-stub.c of dez-ffmpeg are only in
+the Linux programs, and sse2neon (a part of vid.stab) only in the macOS
+programs.
 
 EOF
 
@@ -101,23 +110,39 @@ add_licenses vidstab "$vidstab_version" vid.stab \
 # An empty or a changed comment stops the build.
 sse2neon_notice=$(sed -n '/^\/\/ This header file provides/,/^ \*\/$/p' vid.stab/src/sse2neon.h)
 [[ "$sse2neon_notice" == *"sse2neon is freely redistributable under the MIT License"*"THE SOFTWARE IS PROVIDED \"AS IS\""* ]]
-{
-  echo "$rule"
-  echo "vidstab $vidstab_version: src/sse2neon.h (its license notice)"
-  echo "$rule"
-  echo
-  echo "$sse2neon_notice"
-  echo
-} >> "$out"
+add_part vidstab "$vidstab_version" "src/sse2neon.h (its license notice)" \
+  <<< "$sse2neon_notice"
 
-# The static Linux programs hold the musl C library of the Alpine container
-# (the libc.a of its musl-dev package).  Alpine ships no license file of
-# musl, so get it from the musl source of that version.
-if repo-src/is-alpine.sh; then
-  musl_tag=v$(apk info -e -v musl-dev | sed -e 's/^musl-dev-//' -e 's/-r[0-9]*$//')
-  git clone --depth 1 https://git.musl-libc.org/git/musl -b "$musl_tag" musl
-  add_licenses musl "$musl_tag" musl \
-    COPYRIGHT
+# The parts below are only in the Linux programs.  The programs load glibc and
+# libva from the system and hold no code of them, so these have no part.  The
+# C++ runtime and libgcc in the programs fall under the GCC Runtime Library
+# Exception, which asks for no notice.
+if [[ "$RUNNER_OS" == "Linux" ]]; then
+  # nv-codec-headers has no license file.  The notice of each header is the
+  # MIT comment at its top, and the notices name different holders, so copy
+  # the comment of each header.  An empty or a changed comment stops the
+  # build.
+  nv_codec_headers_version=$(repo-src/get-version.sh nv-codec-headers)
+  for header in nv-codec-headers/include/ffnvcodec/*.h; do
+    nv_codec_notice=$(sed -n '1,/^ \*\/$/p' "$header")
+    [[ "$nv_codec_notice" == "/*"*"Permission is hereby granted"*"THE SOFTWARE IS PROVIDED \"AS IS\""*" */" ]]
+    add_part nv-codec-headers "$nv_codec_headers_version" \
+      "${header#nv-codec-headers/} (its license notice)" <<< "$nv_codec_notice"
+  done
+
+  vulkan_headers_version=$(repo-src/get-version.sh vulkan-headers)
+  add_licenses vulkan-headers "$vulkan_headers_version" Vulkan-Headers \
+    LICENSE.md LICENSES/Apache-2.0.txt LICENSES/MIT.txt
+
+  # The stubs in libva.a are code of Implib.so (17-libva-stubs.sh).
+  add_licenses implib "$(repo-src/get-version.sh implib)" Implib.so \
+    LICENSE.txt
+
+  # libva-drm.a holds libva-drm-stub.c of this repository.  This repository
+  # has no version in versions.txt, so the version is the commit of the build.
+  dez_ffmpeg_commit=$(git -C repo-src rev-parse --short HEAD)
+  add_licenses dez-ffmpeg "$dez_ffmpeg_commit" repo-src \
+    LICENSE
 fi
 
 wc -c "$out"
