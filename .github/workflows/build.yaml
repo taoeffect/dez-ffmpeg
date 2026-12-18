@@ -18,7 +18,8 @@
 # (ffmpeg has no network support; the unused build-scripts/07-mbedtls.sh
 # stays, so that the changes of the Shaka Project to it merge), SHA-256 sums
 # in place of MD5 sums, the steps that check that ffmpeg reads an MPEG-TS file
-# and runs the rubberband and vid.stab filters, and the license texts
+# and runs the rubberband and vid.stab filters, the step that checks the build
+# flags, the hardware encoders, and ffmpeg with no GPU, and the license texts
 # (LICENSES.txt, a release file).
 
 # A workflow to build fresh binaries.
@@ -316,6 +317,9 @@ jobs:
 
       - name: Check that ffmpeg runs the rubberband and vid.stab filters
         run: ./repo-src/build-scripts/99-check-filters.sh
+
+      - name: Check the build flags, the hardware encoders, and ffmpeg with no GPU
+        run: ./repo-src/build-scripts/99-check-hwaccel.sh
 
       # Because we had to break Alpine detection to work around runner
       # restrictions, we also have to manually install Alpine deps for tmate.
