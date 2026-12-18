@@ -14,8 +14,67 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# Changed for Dez: on Linux with glibc (Dez builds in ubuntu:22.04), check
+# that the programs need only the base libraries of glibc, and no glibc newer
+# than 2.35.
+
 set -e
 set -x
+
+# Added for Dez.  Stop when a glibc program needs a library that is not a part
+# of glibc, or a symbol version that glibc 2.35 does not have.  The codec
+# libraries and the C++ runtime are static, and FFmpeg loads the libraries of
+# the GPUs only when they are used.  So a system with glibc 2.35 or newer can
+# start the programs with no extra package.
+check_glibc_program() {
+  local program="$1"
+  # The glibc of ubuntu:22.04, the oldest system for the programs.  The check
+  # must fail when a person moves the build to a newer system.
+  local max_glibc_version="GLIBC_2.35"
+  local glibc_version_pattern='^GLIBC_[0-9]+(\.[0-9]+)+$'
+  local ldd_output name rest versions version newest
+
+  ldd_output=$(ldd "$program")
+  while read -r name rest; do
+    case "${name##*/}" in
+      linux-vdso.so.1|ld-linux-*.so.*|libc.so.6|libm.so.6|libdl.so.2|libpthread.so.0|librt.so.1)
+        ;;
+      *)
+        echo "$program needs a library that is not a part of glibc: $name $rest" >&2
+        exit 1
+        ;;
+    esac
+    if [[ "$rest" == *"not found"* ]]; then
+      echo "$program needs a library that this system does not have: $name" >&2
+      exit 1
+    fi
+  done <<< "$ldd_output"
+
+  # All the symbol versions that the program needs.  A dynamic glibc program
+  # always needs some.  With none, the output of readelf has changed.
+  versions=$(readelf --version-info --wide "$program" |
+    sed -n '/^Version needs section/,$ s/^.* Name: \([^ ]*\) .*$/\1/p' |
+    sort -u)
+  if [[ -z "$versions" ]]; then
+    echo "No symbol version found in $program" >&2
+    exit 1
+  fi
+
+  # A version that is not GLIBC_<number> fails, for example GLIBCXX_ or
+  # CXXABI_ of a dynamic C++ runtime.
+  for version in $versions; do
+    if [[ ! "$version" =~ $glibc_version_pattern ]]; then
+      echo "$program needs a symbol version that is not GLIBC_<number>: $version" >&2
+      exit 1
+    fi
+  done
+
+  newest=$(printf '%s\n' $versions "$max_glibc_version" | sort -V | tail -n 1)
+  if [[ "$newest" != "$max_glibc_version" ]]; then
+    echo "$program needs $newest, newer than $max_glibc_version" >&2
+    exit 1
+  fi
+}
 
 cd ffmpeg
 
@@ -29,6 +88,9 @@ if [[ "$RUNNER_OS" == "Linux" ]]; then
     # this step if ldd succeeds.  The output of ldd will still be logged.
     ldd ffmpeg && exit 1
     ldd ffprobe && exit 1
+  else
+    check_glibc_program ffmpeg
+    check_glibc_program ffprobe
   fi
 elif [[ "$RUNNER_OS" == "Windows" ]]; then
   # These will still be dynamic executables.
