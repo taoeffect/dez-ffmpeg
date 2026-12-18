@@ -1,12 +1,33 @@
-# These are created if you run the Dockerfile, since we mount this folder as
-# the home directory.
-.bash_history
-.sudo_as_admin_successful
-.wget-hsts
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 
-# Editor swap files
-*~
-.*.sw*
+node_modules
+dist
+dist-ssr
+*.local
+*.tsbuildinfo
 
-# A local build folder
-build
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+/.vscode
+/.agents/
+/REVIEW.md
+/CLAUDE.md
+/.claude/
+
+# E2E failure screenshots
+/tests/e2e/artifacts/
