@@ -7,7 +7,7 @@ lame: 3.100
 opus: v1.6.1
 mbedtls: v3.4.1
 
-# Changed for Dez: the ffmpeg pin above, and the libraries below.  sync-scripts/update-versions.sh moves each of them to its newest stable tag that is at least 14 days old (nv-codec-headers only in its series 12.1, because the series sets the oldest NVIDIA driver that works), and sync-scripts/merge-versions.sh solves a merge conflict of the ffmpeg pin.  Keep this block apart from the lines above, so that a change of the Shaka Project there merges with no conflict.  Dez does not build mbedtls (build-scripts/90-ffmpeg.sh), so the release notes leave it out.
+# Changed for Dez: the ffmpeg pin above, and the libraries below.  sync-scripts/update-versions.sh moves each of them to its newest stable tag that is at least 14 days old (nv-codec-headers only in its series 12.1, because the series sets the oldest NVIDIA driver that works; not implib, which has no tags, so its pin is a commit that a person moves), and sync-scripts/merge-versions.sh solves a merge conflict of the ffmpeg pin.  Keep this block apart from the lines above, so that a change of the Shaka Project there merges with no conflict.  Dez does not build mbedtls (build-scripts/90-ffmpeg.sh), so the release notes leave it out.
 zlib: v1.3.2
 freetype: VER-2-15-0
 harfbuzz: 15.1.0
@@ -17,6 +17,7 @@ rubberband: v4.0.0
 vidstab: v1.1.2
 nv-codec-headers: n12.1.14.1
 vulkan-headers: vulkan-sdk-1.4.363.0
+implib: a3e167c
 
 # NOTES:
 #  - mbedtls v4 isn't building properly, and mbedtls v3.6 and v3.5 fail to link with ffmpeg on Windows (bcrypt missing)
