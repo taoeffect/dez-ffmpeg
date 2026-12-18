@@ -19,10 +19,15 @@
 
 # Build with:
 #   rm -rf build
-#   docker run --rm -v $(pwd):/src -w /src ubuntu:24.04 /src/build.sh
+#   docker run --rm -v $(pwd):/src -w /src ubuntu:22.04 /src/build.sh
 # Build outputs are:
 #   build/ffmpeg/ffmpeg
 #   build/ffmpeg/ffprobe
+
+# Changed for Dez: ubuntu:22.04 in place of ubuntu:24.04 above.  The Linux
+# programs must run with glibc 2.35, the glibc of Ubuntu 22.04, and
+# build-scripts/99-check-static.sh stops a build whose programs need a newer
+# glibc.
 
 # Fail on error
 set -e
