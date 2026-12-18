@@ -33,6 +33,10 @@ now=$(date +%s)
 
 # One line per library: the versions.txt key, the git URL (the same as in
 # its build script), and the pattern of a stable tag.
+# The pattern of nv-codec-headers keeps the pin in series 12.1.  The series of
+# these headers sets the oldest NVIDIA driver that works (12.1: driver
+# 530.41.03, 12.2: driver 550.54.14), so a new series would stop NVENC on
+# older drivers.  A person must decide to move to a new series.
 libraries='
 ffmpeg https://git.ffmpeg.org/ffmpeg.git ^n[0-9]+\.[0-9]+(\.[0-9]+)?$
 zlib https://github.com/madler/zlib ^v[0-9]+\.[0-9]+(\.[0-9]+)?$
@@ -42,6 +46,8 @@ fribidi https://github.com/fribidi/fribidi ^v[0-9]+\.[0-9]+\.[0-9]+$
 libass https://github.com/libass/libass ^[0-9]+\.[0-9]+\.[0-9]+$
 rubberband https://github.com/breakfastquay/rubberband ^v[0-9]+\.[0-9]+\.[0-9]+$
 vidstab https://github.com/georgmartius/vid.stab ^v[0-9]+\.[0-9]+\.[0-9]+$
+nv-codec-headers https://github.com/FFmpeg/nv-codec-headers ^n12\.1\.[0-9]+\.[0-9]+$
+vulkan-headers https://github.com/KhronosGroup/Vulkan-Headers ^vulkan-sdk-[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$
 '
 
 # Prints the time of a tag in seconds since 1970: the tagger date of an

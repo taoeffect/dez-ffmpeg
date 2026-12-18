@@ -13,7 +13,8 @@
 # limitations under the License.
 
 # Changed for Dez: the steps that build zlib, freetype, harfbuzz, fribidi,
-# libass, rubberband, and vid.stab, no step that builds mbedtls (ffmpeg has no
+# libass, rubberband, and vid.stab, the steps that install the NVIDIA and
+# Vulkan headers on Linux, no step that builds mbedtls (ffmpeg has no
 # network support; the unused build-scripts/07-mbedtls.sh stays, so that the
 # changes of the Shaka Project to it merge), SHA-256 sums in place of MD5
 # sums, the steps that check that ffmpeg reads an MPEG-TS file and runs the
@@ -256,6 +257,13 @@ jobs:
 
       - name: Install vid.stab
         run: ./repo-src/build-scripts/14-vidstab.sh
+
+      # The two steps below do nothing on macOS.
+      - name: Install nv-codec-headers
+        run: ./repo-src/build-scripts/15-nv-codec-headers.sh
+
+      - name: Install Vulkan-Headers
+        run: ./repo-src/build-scripts/16-vulkan-headers.sh
 
       - name: Build ffmpeg and ffprobe
         run: ./repo-src/build-scripts/90-ffmpeg.sh
