@@ -20,7 +20,9 @@
 # (the vidstabdetect and vidstabtransform filters).  No network support, and
 # so no mbedtls: Dez never lets ffmpeg use the network, so the binary needs no
 # network code, and no TLS library that needs security fixes.  The MPEG-TS
-# fix of ffmpeg-mpegts-stack.patch on every platform.
+# fix of ffmpeg-mpegts-stack.patch on every platform.  On Linux with glibc:
+# the NVENC, Vulkan Video, and VA-API encoders, a static C++ runtime and
+# libgcc, and no ffmpeg-nvenc-jammy.patch.
 
 set -e
 set -x
@@ -30,9 +32,10 @@ git clone --depth 1 https://git.ffmpeg.org/ffmpeg.git -b "$tag"
 cd ffmpeg
 
 # FFmpeg n9.0.2 puts a 134 KB struct on the stack of the demuxer thread in
-# pat_cb() and pmt_cb(), so the static musl builds (128 KiB thread stacks)
-# crash on every MPEG-TS input.  This upstream commit fixes it.  When the
-# pinned tag has the commit, this patch fails: then remove it.
+# pat_cb() and pmt_cb().  The static musl builds that Dez used before (128 KiB
+# thread stacks) crashed on every MPEG-TS input.  This upstream commit fixes
+# it.  The patch stays until the pinned tag has the commit.  Then this patch
+# fails: remove it.
 # https://github.com/FFmpeg/FFmpeg/commit/6edbe0d5af28c31f97a7a9ae4aee94a8b9d102ce
 patch -p1 -i ../repo-src/ffmpeg-mpegts-stack.patch
 
@@ -45,19 +48,28 @@ if [[ "$RUNNER_OS" == "Linux" ]]; then
     export CFLAGS="-static"
     export LDFLAGS="-static"
   else
-    # We can't build a truly static binary, so we might as well enable hardware
-    # acceleration, which uses dynamic libraries and will depend heavily on the
-    # OS distribution.
-    PLATFORM_CONFIGURE_FLAGS="--enable-vaapi --enable-nvenc"
+    # Changed for Dez: the programs need only the base libraries of glibc at
+    # start.  FFmpeg loads the library of each hardware encoder when it is
+    # used: NVENC (the headers of 15-nv-codec-headers.sh), Vulkan Video (the
+    # headers of 16-vulkan-headers.sh), and VA-API (the stubs of
+    # 17-libva-stubs.sh).  An explicit --enable stops configure when a part is
+    # not found, so an encoder cannot go away with no error.
+    PLATFORM_CONFIGURE_FLAGS="--enable-nvenc --enable-vulkan --enable-vaapi"
     # TODO: Is AMF an option for us in this context?
 
-    # This version of ffmpeg will accept NVEnc 11.5.1.3+, but not Ubuntu
-    # 22.04's packaged version, 11.5.1.1.  This patch makes it flexible enough
-    # to build with the older NVEnc version in Ubuntu Jammy.
-    # For code archaeologists, the commits that set the minimum beyond 11.5.1.1
-    # were https://github.com/ffmpeg/ffmpeg/commit/5c288a44 (released in n6.0)
-    # and https://github.com/ffmpeg/ffmpeg/commit/05f8b2ca (released in n6.1).
-    patch -p1 -i ../repo-src/ffmpeg-nvenc-jammy.patch
+    # Link the C++ runtime and libgcc static, so that a different C++ runtime
+    # on an older system cannot stop the programs at start.  ffmpeg links with
+    # gcc, not g++, and gets -lstdc++ from the librubberband check of
+    # configure and from x265.pc, so -static-libstdc++ does nothing.  Change
+    # both to -l:libstdc++.a.  libstdc++ and librubberband need libm, which
+    # g++ adds after libstdc++ and rubberband.pc does not give, so add -lm.
+    # (x265.pc has -lm already.)  The greps stop the build when a line
+    # changes, so that this fix is not lost with no notice.
+    export LDFLAGS="-static-libgcc"
+    sed -i -e '/require_pkg_config librubberband/s/-lstdc++/-l:libstdc++.a -lm/g' configure
+    grep -q 'append librubberband_extralibs "-l:libstdc++.a -lm"' configure
+    $SUDO sed -i -e '/^Libs.private:/s/-lstdc++/-l:libstdc++.a/' /usr/local/lib/pkgconfig/x265.pc
+    grep -q '^Libs.private:.*-l:libstdc++\.a' /usr/local/lib/pkgconfig/x265.pc
   fi
 elif [[ "$RUNNER_OS" == "macOS" ]]; then
   export CFLAGS="-static"
@@ -120,6 +132,12 @@ if ! ./configure \
     $PLATFORM_CONFIGURE_FLAGS; then
   cat ffbuild/config.log
   exit 1
+fi
+
+# configure checks libva-drm apart from libva.  With libva only, h264_vaapi
+# is still built, but it cannot open a VA-API device.  So stop the build.
+if [[ "$PLATFORM_CONFIGURE_FLAGS" == *--enable-vaapi* ]]; then
+  grep -q '^#define HAVE_VAAPI_DRM 1$' config.h
 fi
 
 make
