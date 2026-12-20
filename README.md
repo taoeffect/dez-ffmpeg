@@ -43,11 +43,14 @@ changes:
    its newest stable tag that is at least 14 days old.  When both sides
    moved the ffmpeg pin, the merge keeps the newer one.  nv-codec-headers
    stays in its series 12.1 (see "Hardware encoders"), and Implib.so has no
-   tags, so a person moves its pin, a commit.  The sync puts the result in
-   one pull request, with a build of all targets.  It never tags: merge the
-   pull request, then tag the release by hand.  Its steps are the scripts of
-   `sync-scripts/`; you can run `update-versions.sh` and `merge-versions.sh`
-   by hand too.
+   tags, so a person moves its pin, a commit.  A person moves the
+   Vulkan-Headers pin too for now: FFmpeg n9.0.2, n9.0.3, and n9.1 do not
+   compile with Vulkan-Headers 1.4.370 or newer (the comment in
+   `sync-scripts/update-versions.sh` tells when the sync can move it again).
+   The sync puts the result in one pull request, with a build of all
+   targets.  It never tags: merge the pull request, then tag the release by
+   hand.  Its steps are the scripts of `sync-scripts/`; you can run
+   `update-versions.sh` and `merge-versions.sh` by hand too.
 
 Each changed file has a "Changed for Dez" note, and each new file an "Added
 for Dez" note.  The rest of this file, from "static-ffmpeg-binaries" on, is

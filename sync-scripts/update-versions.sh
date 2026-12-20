@@ -15,8 +15,8 @@
 # limitations under the License.
 
 # Added for Dez.
-# Moves the ffmpeg pin, and each library that Dez adds, in versions.txt to
-# its newest stable tag that is at least MIN_AGE_DAYS (default 14) days old.
+# Moves the ffmpeg pin, and each library in the table below, in versions.txt
+# to its newest stable tag that is at least MIN_AGE_DAYS (default 14) days old.
 # A young release is skipped, as a broken or bad release is often found in
 # its first days.  Prints one line for each change.  The other pins of the
 # Shaka Project (libvpx, x264, ...) are not touched: they come from
@@ -37,6 +37,12 @@ now=$(date +%s)
 # these headers sets the oldest NVIDIA driver that works (12.1: driver
 # 530.41.03, 12.2: driver 550.54.14), so a new series would stop NVENC on
 # older drivers.  A person must decide to move to a new series.
+# vulkan-headers is not in the table now, so a person moves its pin.  FFmpeg
+# n9.0.2, n9.0.3, and n9.1 do not compile with Vulkan-Headers 1.4.370 or
+# newer: those headers have no VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME.
+# FFmpeg commit 8538c65284 fixes it.  When the ffmpeg pin has that commit,
+# add this line to the table again:
+#   vulkan-headers https://github.com/KhronosGroup/Vulkan-Headers ^vulkan-sdk-[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$
 libraries='
 ffmpeg https://git.ffmpeg.org/ffmpeg.git ^n[0-9]+\.[0-9]+(\.[0-9]+)?$
 zlib https://github.com/madler/zlib ^v[0-9]+\.[0-9]+(\.[0-9]+)?$
@@ -47,7 +53,6 @@ libass https://github.com/libass/libass ^[0-9]+\.[0-9]+\.[0-9]+$
 rubberband https://github.com/breakfastquay/rubberband ^v[0-9]+\.[0-9]+\.[0-9]+$
 vidstab https://github.com/georgmartius/vid.stab ^v[0-9]+\.[0-9]+\.[0-9]+$
 nv-codec-headers https://github.com/FFmpeg/nv-codec-headers ^n12\.1\.[0-9]+\.[0-9]+$
-vulkan-headers https://github.com/KhronosGroup/Vulkan-Headers ^vulkan-sdk-[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$
 '
 
 # Prints the time of a tag in seconds since 1970: the tagger date of an

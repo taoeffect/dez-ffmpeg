@@ -7,7 +7,7 @@ lame: 3.100
 opus: v1.6.1
 mbedtls: v3.4.1
 
-# Changed for Dez: the ffmpeg pin above, and the libraries below.  sync-scripts/update-versions.sh moves each of them to its newest stable tag that is at least 14 days old (nv-codec-headers only in its series 12.1, because the series sets the oldest NVIDIA driver that works; not implib, which has no tags, so its pin is a commit that a person moves), and sync-scripts/merge-versions.sh solves a merge conflict of the ffmpeg pin.  Keep this block apart from the lines above, so that a change of the Shaka Project there merges with no conflict.  Dez does not build mbedtls (build-scripts/90-ffmpeg.sh), so the release notes leave it out.
+# Changed for Dez: the ffmpeg pin above, and the libraries below.  sync-scripts/update-versions.sh moves each of them to its newest stable tag that is at least 14 days old (nv-codec-headers only in its series 12.1, because the series sets the oldest NVIDIA driver that works).  It does not move implib, which has no tags, so its pin is a commit that a person moves.  It does not move vulkan-headers now, so a person moves that pin too: FFmpeg n9.0.2, n9.0.3, and n9.1 do not compile with Vulkan-Headers 1.4.370 or newer (the comment in update-versions.sh tells when the sync can move it again).  sync-scripts/merge-versions.sh solves a merge conflict of the ffmpeg pin.  Keep this block apart from the lines above, so that a change of the Shaka Project there merges with no conflict.  Dez does not build mbedtls (build-scripts/90-ffmpeg.sh), so the release notes leave it out.
 zlib: v1.3.2
 freetype: VER-2-15-0
 harfbuzz: 15.1.0
