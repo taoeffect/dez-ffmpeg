@@ -21,6 +21,12 @@
 set -e
 set -x
 
+# Added for Dez.
+fail() {
+  echo "$*" >&2
+  exit 1
+}
+
 # Added for Dez.  Stop when a glibc program needs a library that is not a part
 # of glibc, or a symbol version that glibc 2.35 does not have.  The codec
 # libraries and the C++ runtime are static, and FFmpeg loads the libraries of
@@ -34,7 +40,12 @@ check_glibc_program() {
   local glibc_version_pattern='^GLIBC_[0-9]+(\.[0-9]+)+$'
   local ldd_output name rest versions version newest
 
-  ldd_output=$(ldd "$program")
+  # glibc's ldd prints "statically linked" with status 0 for a static PIE
+  # program, and ends with status 1 for a static program that is not PIE.
+  if ! ldd_output=$(ldd "$program") ||
+      [[ "$ldd_output" == *"statically linked"* ]]; then
+    fail "$program is not a dynamic program, so it cannot load the libraries of a GPU"
+  fi
   while read -r name rest; do
     case "${name##*/}" in
       # libmvec.so.1 is the vector math library of glibc, in the same package
@@ -43,13 +54,11 @@ check_glibc_program() {
       linux-vdso.so.1|ld-linux-*.so.*|libc.so.6|libm.so.6|libmvec.so.1|libdl.so.2|libpthread.so.0|librt.so.1)
         ;;
       *)
-        echo "$program needs a library that is not a part of glibc: $name $rest" >&2
-        exit 1
+        fail "$program needs a library that is not a part of glibc: $name $rest"
         ;;
     esac
     if [[ "$rest" == *"not found"* ]]; then
-      echo "$program needs a library that this system does not have: $name" >&2
-      exit 1
+      fail "$program needs a library that this system does not have: $name"
     fi
   done <<< "$ldd_output"
 
@@ -59,23 +68,20 @@ check_glibc_program() {
     sed -n '/^Version needs section/,$ s/^.* Name: \([^ ]*\) .*$/\1/p' |
     sort -u)
   if [[ -z "$versions" ]]; then
-    echo "No symbol version found in $program" >&2
-    exit 1
+    fail "No symbol version found in $program"
   fi
 
   # A version that is not GLIBC_<number> fails, for example GLIBCXX_ or
   # CXXABI_ of a dynamic C++ runtime.
   for version in $versions; do
     if [[ ! "$version" =~ $glibc_version_pattern ]]; then
-      echo "$program needs a symbol version that is not GLIBC_<number>: $version" >&2
-      exit 1
+      fail "$program needs a symbol version that is not GLIBC_<number>: $version"
     fi
   done
 
   newest=$(printf '%s\n' $versions "$max_glibc_version" | sort -V | tail -n 1)
   if [[ "$newest" != "$max_glibc_version" ]]; then
-    echo "$program needs $newest, newer than $max_glibc_version" >&2
-    exit 1
+    fail "$program needs $newest, newer than $max_glibc_version"
   fi
 }
 
