@@ -31,6 +31,7 @@ if [[ "$RUNNER_OS" == "Linux" ]]; then
   # NOTE: In order to get a musl-based static build, we run our automated
   # builds inside an Alpine Linux container, not directly on GitHub's Ubuntu
   # VMs.
+  # Changed for Dez: the automated builds of Dez use the Ubuntu branch below.
   if repo-src/is-alpine.sh; then
     sudo apk update
     sudo apk upgrade
@@ -52,6 +53,8 @@ if [[ "$RUNNER_OS" == "Linux" ]]; then
   else
     # This can be used by the developer on Ubuntu.  The builds may or may not
     # work portably on other platforms.
+    # Changed for Dez: the automated builds of Dez use this branch, in
+    # ubuntu:22.04.
     sudo apt -y update
     sudo apt -y upgrade
     sudo apt -y install \
