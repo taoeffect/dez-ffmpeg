@@ -34,10 +34,15 @@ fail() {
   exit 1
 }
 
+# The encoders of the table "Hardware encoders" in README.md.  configure finds
+# some of them (such as the AV1 encoders) by itself, so a new FFmpeg or header
+# pin can remove one with no build error.
 if [[ "$RUNNER_OS" == "Linux" ]]; then
-  hardware_encoders="h264_nvenc hevc_nvenc h264_vulkan hevc_vulkan h264_vaapi hevc_vaapi"
+  hardware_encoders="h264_nvenc hevc_nvenc av1_nvenc
+    h264_vulkan hevc_vulkan av1_vulkan
+    h264_vaapi hevc_vaapi av1_vaapi"
 elif [[ "$RUNNER_OS" == "macOS" ]]; then
-  hardware_encoders="h264_videotoolbox hevc_videotoolbox"
+  hardware_encoders="h264_videotoolbox hevc_videotoolbox prores_videotoolbox"
 else
   fail "No list of hardware encoders for $RUNNER_OS"
 fi
