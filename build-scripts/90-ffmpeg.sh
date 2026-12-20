@@ -136,8 +136,13 @@ fi
 
 # configure checks libva-drm apart from libva.  With libva only, h264_vaapi
 # is still built, but it cannot open a VA-API device.  So stop the build.
-if [[ "$PLATFORM_CONFIGURE_FLAGS" == *--enable-vaapi* ]]; then
-  grep -q '^#define HAVE_VAAPI_DRM 1$' config.h
+# The reason is only in config.log, so print it, as for a configure failure.
+if [[ "$PLATFORM_CONFIGURE_FLAGS" == *--enable-vaapi* ]] &&
+    ! grep -q '^#define HAVE_VAAPI_DRM 1$' config.h; then
+  cat ffbuild/config.log
+  echo "configure found libva, but not libva-drm (see config.log above)." >&2
+  echo "Without libva-drm, VA-API cannot open a device." >&2
+  exit 1
 fi
 
 make
