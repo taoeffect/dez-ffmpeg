@@ -61,7 +61,7 @@ input=(-f lavfi -i testsrc2=size=160x90:rate=10:duration=1)
 
 software_encode() {
   local output
-  if ! output=$(./ffmpeg -v error -y "${input[@]}" "$@" 2>&1) ||
+  if ! output=$(./ffmpeg -nostdin -v error -y "${input[@]}" "$@" 2>&1) ||
       [[ -n "$output" ]]; then
     echo "$output" >&2
     fail "This software encode failed or printed errors: $*"
@@ -81,7 +81,10 @@ if [[ "$RUNNER_OS" == "Linux" ]]; then
   # run only on Linux.
   hardware_attempt() {
     local status=0
-    timeout --kill-after=10 60 ./ffmpeg -v error -y "$@" || status=$?
+    # timeout puts ffmpeg in a new process group.  On a terminal, that group
+    # is in the background, and ffmpeg stops (SIGTTOU) when it sets up the
+    # terminal.  With -nostdin, ffmpeg does not touch the terminal.
+    timeout --kill-after=10 60 ./ffmpeg -nostdin -v error -y "$@" || status=$?
     if [[ "$status" -eq 124 ]]; then
       fail "This attempt did not end in 60 seconds: $*"
     fi
@@ -351,10 +354,10 @@ EOF
   # Each frame goes to a surface and back.  The frames must not change.
   fake_input=(-f lavfi -i testsrc2=size=64x48:rate=5:duration=1)
   expected_output="fake libva: 5 uploads, 5 downloads, 0 objects left, 0 wrong arguments"
-  reference_md5=$(./ffmpeg -v error "${fake_input[@]}" \
+  reference_md5=$(./ffmpeg -nostdin -v error "${fake_input[@]}" \
     -vf format=nv12 -f md5 -)
   status=0
-  fake_md5=$(LD_LIBRARY_PATH="$PWD/fake-libva" ./ffmpeg -v error \
+  fake_md5=$(LD_LIBRARY_PATH="$PWD/fake-libva" ./ffmpeg -nostdin -v error \
     -init_hw_device vaapi=va:/dev/null -filter_hw_device va \
     "${fake_input[@]}" -vf format=nv12,hwupload,hwdownload,format=nv12 \
     -f md5 - 2> fake-libva/output) || status=$?
