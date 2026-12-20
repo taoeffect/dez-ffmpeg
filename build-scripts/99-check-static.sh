@@ -37,7 +37,10 @@ check_glibc_program() {
   ldd_output=$(ldd "$program")
   while read -r name rest; do
     case "${name##*/}" in
-      linux-vdso.so.1|ld-linux-*.so.*|libc.so.6|libm.so.6|libdl.so.2|libpthread.so.0|librt.so.1)
+      # libmvec.so.1 is the vector math library of glibc, in the same package
+      # as libc.so.6.  x265 builds with -ffast-math, so on x64 GCC makes some
+      # of its loops call the vector forms of log and log2 there.
+      linux-vdso.so.1|ld-linux-*.so.*|libc.so.6|libm.so.6|libmvec.so.1|libdl.so.2|libpthread.so.0|librt.so.1)
         ;;
       *)
         echo "$program needs a library that is not a part of glibc: $name $rest" >&2

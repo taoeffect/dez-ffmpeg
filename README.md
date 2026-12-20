@@ -64,7 +64,8 @@ static in the programs.  So the programs need:
  - No library that is not a part of glibc.
 
 `build-scripts/99-check-static.sh` stops the build when a program needs a
-library other than `libc.so.6`, `libm.so.6`, `libdl.so.2`,
+library other than `libc.so.6`, `libm.so.6`, `libmvec.so.1` (the vector
+math library of glibc; the x64 programs need it), `libdl.so.2`,
 `libpthread.so.0`, `librt.so.1`, and the loader (`ld-linux-*.so.*`), or a
 glibc symbol newer than 2.35.
 
