@@ -56,6 +56,14 @@ if [[ $(id -u) == "0" ]]; then
   # Make sudo work without a password.
   echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
 
+  # Changed for Dez: 91-licenses.sh runs git on this repository, and git
+  # stops on a repository that belongs to another user ("dubious ownership").
+  # The files can belong to a user outside Docker who is not user 1000
+  # (rootless Docker is one case), so tell git to trust this repository.  git
+  # is not installed yet, so write its system config file.  git compares the
+  # physical path.
+  printf '[safe]\n\tdirectory = %s\n' "$(pwd -P)" >> /etc/gitconfig
+
   # Create build/ and make it owned by ubuntu inside this Docker container, not
   # the current user outside Docker.
   rm -rf build
