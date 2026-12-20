@@ -109,6 +109,8 @@ if [[ "$RUNNER_OS" == "Linux" ]]; then
   # makes vaDeriveImage() fail, so ffmpeg uses vaCreateImage(), vaPutImage(),
   # and vaGetImage().  On x64, the last arguments of vaCreateSurfaces() (8
   # arguments), vaGetImage() (7), and vaPutImage() (11) are on the stack.
+  # A failed run leaves the folder.
+  rm -rf fake-libva
   mkdir fake-libva
   cat > fake-libva/fake-va.c <<'EOF'
 #include <stdio.h>
