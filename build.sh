@@ -77,6 +77,12 @@ if [[ $(id -u) == "0" ]]; then
     export RUNNER_OS=Linux
   fi
 
+  # Changed for Dez: su -p keeps HOME=/root, and the ubuntu user cannot read
+  # /root.  meson then stops with "Permission denied" when it looks for a
+  # CMake package in $HOME/.cmake (12-libass.sh), so give the ubuntu user its
+  # own home.
+  export HOME=/home/ubuntu
+
   # Preserve the environment (-p), which contains important variables like
   # RUNNER_OS, etc.
   exec su -p ubuntu "$0" "$@"
